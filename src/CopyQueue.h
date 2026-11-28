@@ -33,12 +33,15 @@ DeviceLocalResult CopyDataToDeviceLocal(VmaAllocator allocator, const ImmediateS
 struct CopyQueueImageInput
 {
     const void *data;
-    size_t bufferSizeInBytes;
+    size_t dataSizeInBytes;
     const char *pDebugName;
+
+    VkImageLayout imageLayout;
 
     // #JOHN - honestly... from an api perspective I'm not sure if i should just have it create the vkimage beforehand or not...
     // this whole api feel clunky right here but maybe adding defaults will make it chill
     // feels like I'm weirdly limiting myself and also making it complicated the way I am doing this.
+    // split this up into "create image" and then "upload data to that image" later. 
     VkImageType imageType;
     VkFormat format;
     VkExtent3D extent;

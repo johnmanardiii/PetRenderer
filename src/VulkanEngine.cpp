@@ -576,7 +576,9 @@ DeviceLocalImageResult VulkanEngine::CreateMissingTextureExample()
     // #JOHN - todo before merging - no mip levels! seems like a problem...
     const char *debugName = "Default Missing Texture";
     // #JOHN - should really learn about spans w/ buffer type to see if it fixes this whole "get byte size and implicitly cast to void" thing...
-    CopyQueueImageInput createImageInfo = {.data = data.data(), .bufferSizeInBytes = data.size() * sizeof(byteRGBAPixel),
+    CopyQueueImageInput createImageInfo = {
+        .data = data.data(),
+        .dataSizeInBytes = data.size() * sizeof(byteRGBAPixel),
                                            .pDebugName = debugName,
                                            .imageType = VK_IMAGE_TYPE_2D,
 .extent = 16 * 16, .mipLevels = 1, 
