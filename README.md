@@ -13,6 +13,15 @@ Ensure that the Vulkan SDK is installed on your computer: https://vulkan.lunarg.
 steps to add the needed things to your env on linux, I had to manually add the env
 var to the cmake config since clion wasn't picking up on it.)
 
+## 11/28/2026
+* Got my first image showing up in renderdoc (magenta missing texture texture). I want to refactor this and get mip levels generating for it next.
+
+![alt text](progress_footage/readme_files/first_texture_in_renderdoc_11_28_2026)
+
+* seems like every time I need to make an image barrier, I need to go through the docs for a very long time but the process I have landed on is:
+  * go to the main docs (full html), find the command you are searching for and what command it is in (chapter wise), go to the pipeline stage and access flags in the barrier, and then read through all of them looking for one that matches the category of command you are writing.
+  * syncronization gets easier every time though which is encouraging and thank God for the validation layers.
+
 ## 11/23/2026
 * Started trying to load textures from the cgltf library and realized I should probably have a better system for staging things into GPU local memory before I attempt this and get it working at least with a few procedural textures like a checkerboard and stuff.
 

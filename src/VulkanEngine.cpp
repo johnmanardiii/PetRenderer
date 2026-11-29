@@ -569,7 +569,20 @@ void VulkanEngine::CreateMissingTextureExample()
         }
     }
 
-    int i = 0;
+    for (int i = 0; i < 16; i++)
+    {
+        for (int j = 0; j < 16; j++)
+        {
+            if (((i + j) % 2) == 0)
+            {
+                data[16 * i + j] = {255, 0, 255, 255};
+            }
+            else
+            {
+                data[16 * i + j] = {0, 0, 0, 255};
+            }
+        }
+    }
 
     // #JOHN - todo before merging - no mip levels! seems like a problem...
     const char *debugName = "Default Missing Texture";
