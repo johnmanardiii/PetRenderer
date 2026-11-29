@@ -56,7 +56,7 @@ private:
     void ResizeOffscreenRenderTarget();
 
     // #JOHN temp function for testing
-    DeviceLocalImageResult CreateMissingTextureExample();
+    void CreateMissingTextureExample();
 
     // This should be destructed last because it kinda owns vulkan. should have more guarantees on that #JOHN
     Platform platform;

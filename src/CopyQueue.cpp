@@ -3,9 +3,9 @@
 //
 
 #include "CopyQueue.h"
-#include "VulkanUtil.h"
 #include "ImmediateSubmit.h"
 #include "VulkanDebugUtil.h"
+#include "VulkanUtil.h"
 
 // #JOHN - honestly this file should be renamed since it is not a queue at all right now
 
@@ -16,11 +16,13 @@ Very simple (for now) implementation to get buffer data to a device local buffer
 2. This BLOCKS once it is done (kind of defeating the purpose of using the copy queue), but sync should be handled by
  whatever needs the resource.
  3. If the device uses unified memory, then the transfer isn't needed and it can just be made on the device.
- // (see https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/usage_patterns.html#:~:text=Advanced%20data%20uploading) for that
+ // (see
+https://gpuopen-librariesandsdks.github.io/VulkanMemoryAllocator/html/usage_patterns.html#:~:text=Advanced%20data%20uploading)
+for that
  4. Happens directly on the graphics queue instead of utilizing the transfer queue.
 
- Reading the vma docs... I can't help but feel like I am doing too much in my own implementation and there is a function that handles this but maybe not
- Like especilly it seems like it can handle the unified memory case.
+ Reading the vma docs... I can't help but feel like I am doing too much in my own implementation and there is a function
+that handles this but maybe not Like especilly it seems like it can handle the unified memory case.
  */
 
 struct HostVisibleBufferInfo
@@ -30,7 +32,7 @@ struct HostVisibleBufferInfo
     VmaAllocation hostSrcBufferAllocation;
 };
 
-HostVisibleBufferInfo CreateHostVisibleBufferInfo(VmaAllocator allocator, const void* data, size_t dataSizeInBytes, bool )
+HostVisibleBufferInfo CreateHostVisibleBufferInfo(VmaAllocator allocator, const void *data, size_t dataSizeInBytes)
 {
     HostVisibleBufferInfo hostBufferInfo;
     // beginning of allocate the cpu visible buffer (should be in some "allocated once" so this code is temp
@@ -54,7 +56,6 @@ HostVisibleBufferInfo CreateHostVisibleBufferInfo(VmaAllocator allocator, const 
     // copy data into buffer (vma handles flushing if needed)
     vkchk(vmaCopyMemoryToAllocation(allocator, data, hostBufferInfo.hostSrcBufferAllocation, 0, dataSizeInBytes));
     // end of allocating the cpu visible buffer
-
 
     return hostBufferInfo;
 }
@@ -80,8 +81,6 @@ DeviceLocalResult CopyDataToDeviceLocal(VmaAllocator allocator, const ImmediateS
 
     auto copyToLocal = [input, sourceBuffer = hostVisibleBufferInfo.hostTransferBuffer,
                         destinationBuffer = dstBuffer](VkCommandBuffer cmdBuffer) {
-        
-
         // end of allocating destination buffer
 
         // memory is now visible to be copied over to device local memory:
@@ -97,14 +96,12 @@ DeviceLocalResult CopyDataToDeviceLocal(VmaAllocator allocator, const ImmediateS
     {
         DebugSetName(immediateSubmit.device, VK_OBJECT_TYPE_BUFFER, dstBuffer, input.pDebugName);
     }
-    
 
     // deallocate the temporarily made host visible buffers:
-    vmaDestroyBuffer(allocator, hostVisibleBufferInfo.hostTransferBuffer, hostVisibleBufferInfo.hostSrcBufferAllocation);
+    vmaDestroyBuffer(allocator, hostVisibleBufferInfo.hostTransferBuffer,
+                     hostVisibleBufferInfo.hostSrcBufferAllocation);
 
-    return {
-        dstBuffer, dstBufferAllocation
-    };
+    return {dstBuffer, dstBufferAllocation};
 }
 
 DeviceLocalImageResult CopyImageToDeviceLocal(VmaAllocator allocator, const ImmediateSubmitInfo &immediateSubmit,
@@ -124,8 +121,9 @@ DeviceLocalImageResult CopyImageToDeviceLocal(VmaAllocator allocator, const Imme
                                          .arrayLayers = input.arrayLayers,
                                          .samples = VK_SAMPLE_COUNT_1_BIT,
                                          .tiling = input.tiling,
-                                         .usage = input.usage,
-                                         .sharingMode = VK_SHARING_MODE_EXCLUSIVE};
+                                         .usage = input.usage | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                                         .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
+                                         .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED};
     VmaAllocationCreateInfo dstBufferAllocationInfo = {.flags = 0, .usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE};
     VmaAllocationCreateInfo imageAllocCreateInfo = {
         .flags = 0,
@@ -137,22 +135,64 @@ DeviceLocalImageResult CopyImageToDeviceLocal(VmaAllocator allocator, const Imme
     vkchk(vmaCreateImage(allocator, &imageCreateInfo, &imageAllocCreateInfo, &image, &imageAllocation,
                          &imageAllocationInfo));
 
-    VkBufferImageCopy2 bufferImageCopy = {
+    if (input.pDebugName)
+    {
+        DebugSetName(immediateSubmit.device, VK_OBJECT_TYPE_IMAGE, image, input.pDebugName);
+    }
 
+    VkImageSubresourceLayers basicImageSubresourceLayers = {
+        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .mipLevel = 0, .baseArrayLayer = 0, .layerCount = 1};
+    VkBufferImageCopy2 bufferImageCopy = {.sType = VK_STRUCTURE_TYPE_BUFFER_IMAGE_COPY_2,
+                                          .bufferOffset = 0,
+                                          .imageSubresource = basicImageSubresourceLayers,
+                                          .imageOffset = {0, 0, 0},
+                                          .imageExtent = input.extent};
+
+    VkCopyBufferToImageInfo2 copyBufferToImageInfo = {.sType = VK_STRUCTURE_TYPE_COPY_BUFFER_TO_IMAGE_INFO_2,
+                                                      .srcBuffer = hostVisibleBufferInfo.hostTransferBuffer,
+                                                      .dstImage = image,
+                                                      .dstImageLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                                      .regionCount = 1,
+                                                      .pRegions = &bufferImageCopy};
+
+    auto copyToImage = [copyBufferToImageInfo, image, input](VkCommandBuffer cmdBuffer) {
+        // transfer image to destination optimal layout
+        ImageTransitionArgs toTransferDst = {.cmd = cmdBuffer,
+                                             // don't need to wait on anything before this
+                                             // make the transfer wait on the layout change:
+                                             .dstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
+                                             .dstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                                             .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+                                             .newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                             .image = image};
+        TransitionVkImageFormat(toTransferDst);
+
+        vkCmdCopyBufferToImage2(cmdBuffer, &copyBufferToImageInfo);
+
+        // image transition to layout specified in input struct.
+        // transfer image to destination optimal layout
+        ImageTransitionArgs toUsageLayout = {.cmd = cmdBuffer,
+                                             // don't need to wait on anything before this
+                                             // make the transfer wait on the layout change:
+                                             .srcStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
+                                             .srcAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                                             .oldLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                             .newLayout = input.imageLayout,
+                                             .image = image};
+        TransitionVkImageFormat(toUsageLayout);
+        // #JOHN - warning to all ye who enter here, there is no protection on the other end of this because it is
+        // relying on vk device wait idle after this (immediate submit) so you will need to know the context of how the
+        // image will be used in the future.
     };
 
-    VkCopyBufferToImageInfo2 copyBufferToImageInfo = {
-        .sType = VK_STRUCTURE_TYPE_COPY_BUFFER_INFO_2,
-        .srcBuffer = hostVisibleBufferInfo.hostTransferBuffer,
-        .dstImage = image,
-        .dstImageLayout = input.imageLayout,
-        .regionCount = 1,
-    };
+    ImmediateSubmit(immediateSubmit, copyToImage);
 
-    auto copyToImage = [](VkCommandBuffer cmdBuffer) { 
-        
-        // vkCmdCopyBufferToImage2
-    };
+    // destroy the temp buffer.
+    vmaDestroyBuffer(allocator, hostVisibleBufferInfo.hostTransferBuffer,
+                     hostVisibleBufferInfo.hostSrcBufferAllocation);
+
+    ret.image = image;
+    ret.imageAlloc = imageAllocation;
 
     return ret;
 }

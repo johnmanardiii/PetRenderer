@@ -62,10 +62,9 @@ VulkanEngine *VulkanEngine::Create()
 }
 
 VulkanEngine::VulkanEngine(Platform inPlatform, GpuContext inGpuContext, VmaAllocator inVmaAllocator,
-                           ImmediateSubmitInfo immediateSubmit,
-                           VkExtent2D inInitialExtent, ScopedFunctionalQueue &&inDeletionQueue)
-    : platform(inPlatform), gpuContext(inGpuContext), vmaAllocator(inVmaAllocator), 
-    immediateSubmit(immediateSubmit),
+                           ImmediateSubmitInfo immediateSubmit, VkExtent2D inInitialExtent,
+                           ScopedFunctionalQueue &&inDeletionQueue)
+    : platform(inPlatform), gpuContext(inGpuContext), vmaAllocator(inVmaAllocator), immediateSubmit(immediateSubmit),
       // #JOHN - this "gpu context ref" is super duper dangerous seeming and a bad pattern...
       // should read modern C++ design...
       swapchainResources(gpuContext, inInitialExtent), deletionQueue(std::move(inDeletionQueue))
@@ -105,7 +104,7 @@ bool VulkanEngine::init()
 
     exampleMesh = LoadGPUMeshFromPath(immediateSubmit, vmaAllocator, "models/DamagedHelmet.glb");
 
-    missingTextureExample = CreateMissingTextureExample();
+    CreateMissingTextureExample();
 
     BigMeshBufferAllocateDescriptorInfo(gpuContext.device, mesh_buffer_descriptor_information);
 
@@ -535,7 +534,6 @@ void VulkanEngine::ResizeOffscreenRenderTarget()
                                        attachmentImageDescriptorInfo.descriptorSet);
 }
 
-
 // this should not exist but don't want to think about the iteration of each byte
 struct byteRGBAPixel
 {
@@ -545,7 +543,7 @@ struct byteRGBAPixel
     unsigned char a = 0;
 };
 
-DeviceLocalImageResult VulkanEngine::CreateMissingTextureExample()
+void VulkanEngine::CreateMissingTextureExample()
 {
     // create a buffer for a magenta and black garry's mod like texture
     // 16x16 x 4 bytes
@@ -575,14 +573,28 @@ DeviceLocalImageResult VulkanEngine::CreateMissingTextureExample()
 
     // #JOHN - todo before merging - no mip levels! seems like a problem...
     const char *debugName = "Default Missing Texture";
-    // #JOHN - should really learn about spans w/ buffer type to see if it fixes this whole "get byte size and implicitly cast to void" thing...
+    // #JOHN - should really learn about spans w/ buffer type to see if it fixes this whole "get byte size and
+    // implicitly cast to void" thing...
+    // already problematic that this is called "create image info" since it is doing more than that...
+    // really need to separate VkImage creation from uploading.
     CopyQueueImageInput createImageInfo = {
         .data = data.data(),
         .dataSizeInBytes = data.size() * sizeof(byteRGBAPixel),
-                                           .pDebugName = debugName,
-                                           .imageType = VK_IMAGE_TYPE_2D,
-.extent = 16 * 16, .mipLevels = 1, 
+        .pDebugName = debugName,
+        .imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+        .imageType = VK_IMAGE_TYPE_2D,
+        .format = VK_FORMAT_R8G8B8A8_UNORM,
+        .extent = {16, 16, 1},
+        .mipLevels = 1,
+        .arrayLayers = 1,
+        .tiling = VK_IMAGE_TILING_OPTIMAL,
+        .usage = VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT
     };
 
-    return {};
+    missingTextureExample = CopyImageToDeviceLocal(vmaAllocator, immediateSubmit, createImageInfo);
+
+    // queue up the deletion of the texture (assumed to live until end of program).
+    deletionQueue.Register([this] {
+        vmaDestroyImage(vmaAllocator, missingTextureExample.image, missingTextureExample.imageAlloc);
+    });
 }
