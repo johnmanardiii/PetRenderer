@@ -4,6 +4,7 @@
 
 #include "OffscreenRenderImage.h"
 
+#include "ImmediateSubmit.h"
 #include "VulkanDebugUtil.h"
 #include "VulkanUtil.h"
 #include "vk_mem_alloc.h"
@@ -22,7 +23,7 @@ void DestroyAttachmentImageInfo(VkDevice device, AttachmentImageInfo &offscreenR
 }
 
 AttachmentImageInfo createAttachmentImageInfo(VkDevice device, VkExtent2D swapchainExtent,
-                                                        VmaAllocator allocator, VkFormat offscreenImageFormat)
+                                                        VmaAllocator allocator, VkFormat offscreenImageFormat, const ImmediateSubmitInfo& immediateSubmit)
 {
     AttachmentImageInfo offscreenRenderImageInfo;
 
@@ -102,6 +103,28 @@ AttachmentImageInfo createAttachmentImageInfo(VkDevice device, VkExtent2D swapch
     vkchk(vmaCreateImage(allocator, &depthImgCreateInfo, &vmaDepthBufferAllocationCreateInfo,
                          &offscreenRenderImageInfo.depthAttachmentImage,
                          &offscreenRenderImageInfo.depthAttachmentAllocation, nullptr));
+
+
+    // transition the image from undefined to depth attachment optimal and wait on it
+    auto transitionToDepthOptimal = [depthAttachmentImage = offscreenRenderImageInfo.depthAttachmentImage](VkCommandBuffer cmdBuffer) {
+        TransitionVkImageFormat({
+            .cmd = cmdBuffer,
+            .srcStageMask =
+                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT_KHR | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR,
+            .srcAccessMask =
+                VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT_KHR | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR,
+            .dstStageMask =
+                VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT_KHR | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR,
+            .dstAccessMask =
+                VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT_KHR | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR,
+            .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
+            .newLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+            .image = depthAttachmentImage,
+            .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
+        });
+    };
+
+    ImmediateSubmit(immediateSubmit, transitionToDepthOptimal);
 
     // #JOHN - todo: give this and the other one a name and honestly pass it into the shared function
     VkImageSubresourceRange depthSubresourceRange = {

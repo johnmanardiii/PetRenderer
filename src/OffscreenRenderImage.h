@@ -7,9 +7,11 @@
 
 #include "vk_mem_alloc.h"
 
-#include <volk.h>
+struct ImmediateSubmitInfo;
 
 /*
+ * 12/14/2026 - the older I get the less I like the name "offscreen render image" omg
+ *
  *  #JOHN - in the future, replace this whole file. it is more of a learning excercise in how to allocate memory
  *  manually from vulkan... it is very inflexible and prone to errors and the API just isn't right...
  *
@@ -42,7 +44,7 @@ struct AttachmentImageInfo
 // to construct that it could maybe be useful./
 // oh woah big fan of how this is pass around by value... hole mole
 AttachmentImageInfo createAttachmentImageInfo(VkDevice device, VkExtent2D swapchainExtent,
-                                                        VmaAllocator allocator, VkFormat offscreenImageFormat);
+                                                        VmaAllocator allocator, VkFormat offscreenImageFormat, const ImmediateSubmitInfo& immediateSubmit);
 
 void DestroyAttachmentImageInfo(VkDevice device, AttachmentImageInfo &offscreenRenderImageInfo, VmaAllocator allocator);
 

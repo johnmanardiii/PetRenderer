@@ -89,7 +89,7 @@ bool VulkanEngine::init()
                                               .height = static_cast<uint32_t>(height)};
 
     offscreenRenderImageInfo = createAttachmentImageInfo(gpuContext.device, initialOffscreenRenderImage, vmaAllocator,
-                                                         VK_FORMAT_R16G16B16A16_SFLOAT);
+                                                         VK_FORMAT_R16G16B16A16_SFLOAT, immediateSubmit);
 
     deletionQueue.Register(
         [this] { DestroyAttachmentImageInfo(gpuContext.device, offscreenRenderImageInfo, vmaAllocator); });
@@ -237,25 +237,6 @@ void VulkanEngine::RenderToOffscreenImage(VkCommandBuffer commandBuffer)
         .oldLayout = VK_IMAGE_LAYOUT_GENERAL,
         .newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         .image = offscreenRenderImageInfo.offscreenImage,
-    });
-
-    // #JOHN - this should only really happen once at the beginning... but since I don't really have a convenient
-    // "startup command buffer' I am going to transition the depth attachment to depth optimal at the top of every frame
-    // (needs cleanup)
-    TransitionVkImageFormat({
-        .cmd = commandBuffer,
-        .srcStageMask =
-            VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT_KHR | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR,
-        .srcAccessMask =
-            VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT_KHR | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR,
-        .dstStageMask =
-            VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT_KHR | VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT_KHR,
-        .dstAccessMask =
-            VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT_KHR | VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT_KHR,
-        .oldLayout = VK_IMAGE_LAYOUT_UNDEFINED,
-        .newLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
-        .image = offscreenRenderImageInfo.depthAttachmentImage,
-        .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
     });
 
     // bind the graphics pipeline
@@ -529,7 +510,7 @@ void VulkanEngine::ResizeOffscreenRenderTarget()
 
     // maybe this should be stored in something idk. (repeated format is red flag-y)
     offscreenRenderImageInfo = createAttachmentImageInfo(gpuContext.device, swapchainResources.GetExtent(),
-                                                         vmaAllocator, VK_FORMAT_R16G16B16A16_SFLOAT);
+                                                         vmaAllocator, VK_FORMAT_R16G16B16A16_SFLOAT, immediateSubmit);
     UpdateAttachmentImageDescriptorSet(gpuContext.device, offscreenRenderImageInfo,
                                        attachmentImageDescriptorInfo.descriptorSet);
 }
