@@ -608,6 +608,7 @@ void VulkanEngine::CreateMissingTextureExample()
 
     // queue up the deletion of the texture (assumed to live until end of program).
     deletionQueue.Register([this] {
+        vkDestroyImageView(gpuContext.device, missingTextureExample.imageView, nullptr);
         vmaDestroyImage(vmaAllocator, missingTextureExample.image, missingTextureExample.imageAlloc);
     });
 }

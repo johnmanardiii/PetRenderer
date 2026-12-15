@@ -56,7 +56,7 @@ struct CopyQueueImageInput
 struct DeviceLocalImageResult
 {
     VkImage image;
-
+    VkImageView imageView;
     VmaAllocation imageAlloc;
 };
 

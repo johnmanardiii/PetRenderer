@@ -6,6 +6,7 @@
 #include "ImmediateSubmit.h"
 #include "VulkanDebugUtil.h"
 #include "VulkanUtil.h"
+#include "fmt/format.h"
 
 // #JOHN - honestly this file should be renamed since it is not a queue at all right now
 
@@ -190,9 +191,40 @@ DeviceLocalImageResult CopyImageToDeviceLocal(VmaAllocator allocator, const Imme
     // destroy the temp buffer.
     vmaDestroyBuffer(allocator, hostVisibleBufferInfo.hostTransferBuffer,
                      hostVisibleBufferInfo.hostSrcBufferAllocation);
+    VkComponentMapping imageMapping = {
+        .r = VK_COMPONENT_SWIZZLE_IDENTITY,
+        .g = VK_COMPONENT_SWIZZLE_IDENTITY,
+        .b = VK_COMPONENT_SWIZZLE_IDENTITY,
+        .a = VK_COMPONENT_SWIZZLE_IDENTITY,
+    };
+    VkImageSubresourceRange imageSubresourceRange = {
+        .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+        .baseMipLevel = 0,
+        .levelCount = 1,
+        .baseArrayLayer = 0,
+        .layerCount = 1
+    };
+    VkImageViewCreateInfo imageViewCreateInfo = {
+        .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
+        .image = image,
+        .viewType = VK_IMAGE_VIEW_TYPE_2D,
+        .format = input.format,
+        .components = imageMapping,
+        .subresourceRange = imageSubresourceRange
+    };
+
+    VkImageView imageView;
+    vkCreateImageView(immediateSubmit.device, &imageViewCreateInfo, nullptr, &imageView);
+
+    if (input.pDebugName)
+    {
+        std::string imageViewName = fmt::format("Image View For {}", input.pDebugName);
+        DebugSetName(immediateSubmit.device, VK_OBJECT_TYPE_IMAGE, image, input.pDebugName);
+    }
 
     ret.image = image;
     ret.imageAlloc = imageAllocation;
+    ret.imageView = imageView;
 
     return ret;
 }
