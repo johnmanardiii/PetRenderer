@@ -10,16 +10,16 @@
 // basically the whole thing assumes only one descriptor pool set layout
 
 // the cycle of violence continues with this struct design...
-struct BigMeshBufferDescriptorInformation
+struct ModelDataDescriptorInformation
 {
     VkDescriptorPool descriptorPool = VK_NULL_HANDLE;
     VkDescriptorSetLayout descriptorSetLayout = VK_NULL_HANDLE;
     VkDescriptorSet descriptorSet = VK_NULL_HANDLE;
 };
 
-void BigMeshBufferAllocateDescriptorInfo(VkDevice device, BigMeshBufferDescriptorInformation &descriptorInfo);
+void ModelDataAllocateDescriptorInfo(VkDevice device, ModelDataDescriptorInformation &descriptorInfo);
 
-void BigMeshBufferDestroyDescriptorInformation(VkDevice device, BigMeshBufferDescriptorInformation &descriptorInfo);
+void BigMeshBufferDestroyDescriptorInformation(VkDevice device, ModelDataDescriptorInformation &descriptorInfo);
 
 /*
  * The purpose of this class is just to give me an entry point into making descriptor stuff while I get started.

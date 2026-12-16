@@ -213,8 +213,9 @@ DeviceLocalImageResult CopyImageToDeviceLocal(VmaAllocator allocator, const Imme
         .subresourceRange = imageSubresourceRange
     };
 
+    // #JOHN - wow the image view creation and sampler creation shouldn't be here but oh wellz
     VkImageView imageView;
-    vkCreateImageView(immediateSubmit.device, &imageViewCreateInfo, nullptr, &imageView);
+    vkchk(vkCreateImageView(immediateSubmit.device, &imageViewCreateInfo, nullptr, &imageView));
 
     if (input.pDebugName)
     {
@@ -222,9 +223,31 @@ DeviceLocalImageResult CopyImageToDeviceLocal(VmaAllocator allocator, const Imme
         DebugSetName(immediateSubmit.device, VK_OBJECT_TYPE_IMAGE, image, input.pDebugName);
     }
 
+    // #JOHN - right now this is super duper hacked and should be read from the sampler in the material..
+    VkSamplerCreateInfo samplerCreateInfo = {
+        .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO, 
+        .magFilter = VK_FILTER_NEAREST, 
+        .minFilter = VK_FILTER_NEAREST,
+        .mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST,
+        .addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT,
+        .addressModeV = VK_SAMPLER_ADDRESS_MODE_REPEAT,
+        .addressModeW = VK_SAMPLER_ADDRESS_MODE_REPEAT,
+        .mipLodBias = 0.0f,
+        .anisotropyEnable = VK_FALSE,
+        .compareEnable = VK_FALSE,
+        .compareOp = VK_COMPARE_OP_ALWAYS,
+        .minLod = 0.0f,
+        .maxLod = 0.0f,
+    };
+
+    VkSampler imageSampler;
+    vkchk(vkCreateSampler(immediateSubmit.device, &samplerCreateInfo, nullptr, &imageSampler));
+
     ret.image = image;
     ret.imageAlloc = imageAllocation;
     ret.imageView = imageView;
+    ret.imageSampler = imageSampler;
+    ret.imageLayout = input.imageLayout;    // set from immediate transition
 
     return ret;
 }

@@ -17,7 +17,7 @@
 
 BabyFirstGraphicsPipelineInfo CreateBabysFirstGraphicsPipelineInfo(
     GpuContext &gpuContext, const AttachmentImageInfo &offscreen_render_image_info,
-    BigMeshBufferDescriptorInformation &meshBufferInfo)
+    ModelDataDescriptorInformation &meshBufferInfo)
 {
     // create the layout for the pipeline
 
@@ -41,7 +41,7 @@ BabyFirstGraphicsPipelineInfo CreateBabysFirstGraphicsPipelineInfo(
 
     // create the shaders we are going to use (vert and frag for now)
     VkShaderModule vertexShaderModule;
-    if (!LoadShader("shaders/push_constant_triangle/push_constant_triangle.vert.spv", gpuContext.device,
+    if (!LoadShader("shaders/albedo_model/albedo_model.vert.spv", gpuContext.device,
                     &vertexShaderModule))
     {
         assert(false);
@@ -55,7 +55,7 @@ BabyFirstGraphicsPipelineInfo CreateBabysFirstGraphicsPipelineInfo(
 
     // fragment shader create info
     VkShaderModule fragmentShaderModule;
-    if (!LoadShader("shaders/push_constant_triangle/push_constant_triangle.frag.spv", gpuContext.device,
+    if (!LoadShader("shaders/albedo_model/albedo_model.frag.spv", gpuContext.device,
                     &fragmentShaderModule))
     {
         assert(false);

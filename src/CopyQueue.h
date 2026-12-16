@@ -58,6 +58,9 @@ struct DeviceLocalImageResult
     VkImage image;
     VkImageView imageView;
     VmaAllocation imageAlloc;
+    VkSampler imageSampler;
+
+    VkImageLayout imageLayout;
 };
 
 DeviceLocalImageResult CopyImageToDeviceLocal(VmaAllocator allocator, const ImmediateSubmitInfo &immediateSubmit, const CopyQueueImageInput &input);

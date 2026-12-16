@@ -17,7 +17,7 @@
  */
 
 struct AttachmentImageInfo;
-struct BigMeshBufferDescriptorInformation;
+struct ModelDataDescriptorInformation;
 
 // #JOHN - this should be generated from slang and also not in this file more of a rendering thing than model thing
 struct GPUPushConstants
@@ -31,7 +31,7 @@ struct BabyFirstGraphicsPipelineInfo
     VkPipeline graphicsPipeline;
 };
 
-BabyFirstGraphicsPipelineInfo CreateBabysFirstGraphicsPipelineInfo(GpuContext& gpuContext, const AttachmentImageInfo& offscreen_render_image_info, BigMeshBufferDescriptorInformation& meshBufferInfo);
+BabyFirstGraphicsPipelineInfo CreateBabysFirstGraphicsPipelineInfo(GpuContext& gpuContext, const AttachmentImageInfo& offscreen_render_image_info, ModelDataDescriptorInformation& meshBufferInfo);
 
 void DestroyBabysFirstGraphicsPipelineInfo(GpuContext& gpuContext, BabyFirstGraphicsPipelineInfo& pipeline_info);
 

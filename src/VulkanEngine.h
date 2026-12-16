@@ -85,7 +85,7 @@ private:
     BabyFirstGraphicsPipelineInfo babysFirstGraphicsPipelineInfo;
 
     // #JOHN - this doesn't belong here but need to track it for now
-    BigMeshBufferDescriptorInformation mesh_buffer_descriptor_information;
+    ModelDataDescriptorInformation mesh_buffer_descriptor_information;
     GPUMesh exampleMesh;
     // #JOHN - this is just to prove to myself I can get an image onto the GPU... temp and should be moved
     DeviceLocalImageResult missingTextureExample;

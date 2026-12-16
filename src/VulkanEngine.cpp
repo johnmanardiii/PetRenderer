@@ -106,7 +106,7 @@ bool VulkanEngine::init()
 
     CreateMissingTextureExample();
 
-    BigMeshBufferAllocateDescriptorInfo(gpuContext.device, mesh_buffer_descriptor_information);
+    ModelDataAllocateDescriptorInfo(gpuContext.device, mesh_buffer_descriptor_information);
 
     babysFirstGraphicsPipelineInfo =
         CreateBabysFirstGraphicsPipelineInfo(gpuContext, offscreenRenderImageInfo, mesh_buffer_descriptor_information);
@@ -136,15 +136,31 @@ bool VulkanEngine::init()
 
     // #JOHN - this management and "post upload" work should really be moved out of this "engine" thing
     // honestly move this into the allocate please it is very ugly and you are already assuming it happens once #JOHN
-    VkDescriptorBufferInfo buffer_info = {.buffer = exampleMesh.vertexBuffer, .range = VK_WHOLE_SIZE};
+
+    
+
+    VkDescriptorBufferInfo descriptorBufferInfo = {.buffer = exampleMesh.vertexBuffer, .range = VK_WHOLE_SIZE};
     VkWriteDescriptorSet writeVertexBufferToDescriptorSet{.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
                                                           .dstSet = mesh_buffer_descriptor_information.descriptorSet,
                                                           .dstBinding = 0,
                                                           .dstArrayElement = 0,
                                                           .descriptorCount = 1,
                                                           .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
-                                                          .pBufferInfo = &buffer_info};
-    vkUpdateDescriptorSets(gpuContext.device, 1, &writeVertexBufferToDescriptorSet, 0, nullptr);
+                                                          .pBufferInfo = &descriptorBufferInfo};
+
+    VkDescriptorImageInfo descriptorImageInfo = {.sampler = missingTextureExample.imageSampler, 
+    .imageView = missingTextureExample.imageView, .imageLayout = missingTextureExample.imageLayout};
+    VkWriteDescriptorSet writeImageToDescriptorSet{.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+                                                          .dstSet = mesh_buffer_descriptor_information.descriptorSet,
+                                                          .dstBinding = 1,
+                                                          .dstArrayElement = 0,
+                                                          .descriptorCount = 1,
+                                                   .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                                                          .pImageInfo = &descriptorImageInfo};
+
+    VkWriteDescriptorSet descriptorWrites[2] = {writeVertexBufferToDescriptorSet, writeImageToDescriptorSet};
+
+    vkUpdateDescriptorSets(gpuContext.device, 2, descriptorWrites, 0, nullptr);
 
     deletionQueue.Register(
         [this] { BigMeshBufferDestroyDescriptorInformation(gpuContext.device, mesh_buffer_descriptor_information); });
@@ -582,13 +598,14 @@ void VulkanEngine::CreateMissingTextureExample()
         .mipLevels = 1,
         .arrayLayers = 1,
         .tiling = VK_IMAGE_TILING_OPTIMAL,
-        .usage = VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT
+        .usage = VK_IMAGE_USAGE_SAMPLED_BIT
     };
 
     missingTextureExample = CopyImageToDeviceLocal(vmaAllocator, immediateSubmit, createImageInfo);
 
     // queue up the deletion of the texture (assumed to live until end of program).
     deletionQueue.Register([this] {
+        vkDestroySampler(gpuContext.device, missingTextureExample.imageSampler, nullptr);
         vkDestroyImageView(gpuContext.device, missingTextureExample.imageView, nullptr);
         vmaDestroyImage(vmaAllocator, missingTextureExample.image, missingTextureExample.imageAlloc);
     });

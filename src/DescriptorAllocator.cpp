@@ -7,29 +7,36 @@
 #include "VulkanUtil.h"
 
 // ABSOLUTELY horrendous duplication of code but its OK. - john
-void BigMeshBufferAllocateDescriptorInfo(VkDevice device, BigMeshBufferDescriptorInformation &descriptorInfo)
+void ModelDataAllocateDescriptorInfo(VkDevice device, ModelDataDescriptorInformation &descriptorInfo)
 {
     // pool
-    VkDescriptorPoolSize poolSize = {.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1};
+    VkDescriptorPoolSize poolSizes[2] = {{.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, .descriptorCount = 1},
+                                         {.type = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .descriptorCount = 1}};
 
     VkDescriptorPoolCreateInfo poolCreateInfo{};
     poolCreateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     poolCreateInfo.maxSets = 1;
-    poolCreateInfo.poolSizeCount = 1;
-    poolCreateInfo.pPoolSizes = &poolSize;
+    poolCreateInfo.poolSizeCount = 2;
+    poolCreateInfo.pPoolSizes = poolSizes;
 
     vkchk(vkCreateDescriptorPool(device, &poolCreateInfo, nullptr, &descriptorInfo.descriptorPool));
 
     // layout
-    VkDescriptorSetLayoutBinding binding{};
-    binding.binding = 0;
-    binding.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-    binding.descriptorCount = 1;
-    binding.stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
+    VkDescriptorSetLayoutBinding bindings[2] = {};
+    bindings[0].binding = 0;
+    bindings[0].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
+    bindings[0].descriptorCount = 1;
+    bindings[0].stageFlags = VK_SHADER_STAGE_VERTEX_BIT;
+    
+    bindings[1].binding = 1;
+    bindings[1].descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+    bindings[1].descriptorCount = 1;
+    bindings[1].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+
     VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCreateInfo{};
     descriptorSetLayoutCreateInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    descriptorSetLayoutCreateInfo.bindingCount = 1;
-    descriptorSetLayoutCreateInfo.pBindings = &binding;
+    descriptorSetLayoutCreateInfo.bindingCount = 2;
+    descriptorSetLayoutCreateInfo.pBindings = bindings;
 
     vkchk(vkCreateDescriptorSetLayout(device, &descriptorSetLayoutCreateInfo, nullptr, &descriptorInfo.descriptorSetLayout));
 
@@ -43,7 +50,7 @@ void BigMeshBufferAllocateDescriptorInfo(VkDevice device, BigMeshBufferDescripto
     vkchk(vkAllocateDescriptorSets(device, &descriptorSetAllocateInfo, &descriptorInfo.descriptorSet));
 }
 
-void BigMeshBufferDestroyDescriptorInformation(VkDevice device, BigMeshBufferDescriptorInformation &descriptorInfo)
+void BigMeshBufferDestroyDescriptorInformation(VkDevice device, ModelDataDescriptorInformation &descriptorInfo)
 {
     vkDestroyDescriptorPool(device, descriptorInfo.descriptorPool, nullptr);
     vkDestroyDescriptorSetLayout(device, descriptorInfo.descriptorSetLayout, nullptr);
@@ -52,6 +59,7 @@ void BigMeshBufferDestroyDescriptorInformation(VkDevice device, BigMeshBufferDes
     descriptorInfo.descriptorSetLayout = VK_NULL_HANDLE;
     descriptorInfo.descriptorSet = VK_NULL_HANDLE;
 }
+
 
 /*
  *
