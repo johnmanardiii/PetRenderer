@@ -16,13 +16,15 @@
 #include "ImmediateSubmit.h"
 #include "CopyQueue.h"
 
+#include "stb_image.h"
+
 /*
  * #JOHN - the point of this for now is to abstract out the main loop from "scene specific things" so that I can
  * better read vulkan engine because I can't imagine doing model loading alongside everything else right now
  *
  */
 
-struct Material
+struct CPUMaterial
 {
 
 };
@@ -34,6 +36,8 @@ struct LoadedMeshData
     std::vector<Vector3D> normals;
     std::vector<Vector2D> uvs;
     std::vector<uint32_t> indices;
+
+
 };
 
 void LoadTextureData(const cgltf_data* data, LoadedMeshData& meshData)
@@ -49,6 +53,34 @@ void LoadTextureData(const cgltf_data* data, LoadedMeshData& meshData)
 
 
     }
+
+    // For now, assume only one material... and BLOW up if that isn't the case haha
+    assert(data->materials_count == 1);
+    cgltf_material &material = data->materials[0];
+    assert(material.has_pbr_metallic_roughness);
+    cgltf_texture_view baseColTexView = material.pbr_metallic_roughness.base_color_texture;
+    assert(baseColTexView.texture);
+    assert(baseColTexView.scale == 1.0f);
+    assert(baseColTexView.texcoord == 0);
+    // load the image buffer view:
+    const uint8_t *image_buffer_data = cgltf_buffer_view_data(baseColTexView.texture->image->buffer_view);
+    int bufferSize = baseColTexView.texture->image->buffer_view->size;
+    int x, y, comp;
+
+    // maybe maybe not read this more: https://docs.vulkan.org/spec/latest/chapters/formats.html
+    stbi_uc* rawImageData = stbi_load_from_memory(static_cast<const stbi_uc *>(image_buffer_data), bufferSize, &x, &y, &comp, 4); 
+    assert(rawImageData);
+
+    /*
+        #JOHN - you left off here, you were going to:
+            - copy the vulkan engine code for calling copy image to device local here
+            - take that out and put the return value into something reusable
+            - use that instead of the missing texture.
+    */
+
+
+
+    stbi_image_free(rawImageData);
 }
 
 LoadedMeshData ParseCpuMeshData(const cgltf_data *data)

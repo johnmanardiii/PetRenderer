@@ -59,7 +59,6 @@ struct DeviceLocalImageResult
     VkImageView imageView;
     VmaAllocation imageAlloc;
     VkSampler imageSampler;
-
     VkImageLayout imageLayout;
 };
 

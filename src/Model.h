@@ -37,6 +37,16 @@ struct CPUVisibleStagingBuffer
     VmaAllocation dstBufferAllocation;  // actually take this out it doesn't own it
 };
 
+// right now this is called "device local image result" but we are going to consolidate that kinda now.
+struct Material
+{
+    VkImage image;
+    VkImageView imageView;
+    VmaAllocation imageAlloc;
+    VkSampler imageSampler;
+    VkImageLayout imageLayout;
+};
+
 // need to move mesh loading into a simple "hey just give path and I'll give you some gpu blocks to use"
 // and then eventually have a retirement queue for this that appropriately waits for the gpu to be done before deleting
 // with the delete funciton currently located in the pipeline file.
@@ -49,6 +59,9 @@ struct GPUMesh
     VmaAllocation indexBufferAlloc;
 
     uint32_t indexCount;
+
+    // for now assume only one material...
+    Material mat;
 };
 
 GPUMesh LoadGPUMeshFromPath(ImmediateSubmitInfo &copyQueue, VmaAllocator allocator, const char *filePath);
